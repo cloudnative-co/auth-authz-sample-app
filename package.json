@@ -17,7 +17,7 @@
     "@node-saml/node-saml": "5.1.0",
     "@simplewebauthn/server": "13.3.2",
     "@xmldom/xmldom": "0.8.13",
-    "jose": "6.2.3",
+    "jose": "6.2.4",
     "ldapts": "8.1.8",
     "xml-crypto": "6.1.2"
   },
