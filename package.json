@@ -22,7 +22,7 @@
     "xml-crypto": "6.1.2"
   },
   "devDependencies": {
-    "@playwright/test": "1.61.1",
+    "@playwright/test": "1.62.0",
     "openid-client": "6.8.4",
     "otpauth": "9.5.1"
   }
