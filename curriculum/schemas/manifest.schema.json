@@ -47,7 +47,7 @@
           "required": ["baselineMajor", "versionRange"],
           "properties": {
             "baselineMajor": { "const": 24 },
-            "versionRange": { "const": ">=24 <25" }
+            "versionRange": { "const": ">=24.24.0 <25" }
           }
         },
         "commands": {

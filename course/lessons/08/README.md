@@ -42,7 +42,7 @@ node course.mjs setup
 
 `[PASS]`または`safe-noop`を確認してから、このLessonの予測と個別`doctor`へ進みます。`[BLOCKED]`または`[FAIL]`なら、表示された`reasonCode`と`recovery`を解消し、同じ`setup`を再実行します。
 
-Node.js 24.x、Docker DesktopまたはDocker Engine、Compose v2が必要です。image build用の空き容量も必要ですが、必要量はplatformと既存cacheで変わるため、この教材では固定値を保証しません。runnerが所有label、container、network、volumeを管理するため、`docker compose`を手動実行しません。
+Node.js 24.24.0以上の24.x、Docker DesktopまたはDocker Engine、Compose v2が必要です。image build用の空き容量も必要ですが、必要量はplatformと既存cacheで変わるため、この教材では固定値を保証しません。runnerが所有label、container、network、volumeを管理するため、`docker compose`を手動実行しません。
 
 学習上は第06回のLDAPと第07回のKerberosを前提にします。ただし、過去回のruntime stateや回答は不要です。
 

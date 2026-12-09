@@ -6,7 +6,7 @@
   "runtime": {
     "node": {
       "baselineMajor": 24,
-      "versionRange": ">=24 <25"
+      "versionRange": ">=24.24.0 <25"
     },
     "commands": {
       "course": {

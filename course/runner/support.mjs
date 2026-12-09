@@ -8,10 +8,33 @@ export class SupportError extends Error {
   }
 }
 
+// Node.js 2026-12-09 security release: 24.24.0 is the first patched 24.x.
+export const SUPPORTED_NODE_MAJOR = 24;
+export const MINIMUM_NODE_VERSION = '24.24.0';
+export const SUPPORTED_NODE_RANGE = `>=${MINIMUM_NODE_VERSION} <${SUPPORTED_NODE_MAJOR + 1}`;
+
 export function nodeMajor(version = process.versions.node) {
   const match = /^(\d+)\./.exec(version);
   if (!match) throw new TypeError(`invalid Node.js version: ${version}`);
   return Number(match[1]);
+}
+
+// Accepts only release versions (MAJOR.MINOR.PATCH, optional leading "v").
+// Prereleases such as 24.24.0-rc.1 are rejected: they are not the patched release.
+function parseReleaseVersion(version) {
+  const match = typeof version === 'string' ? /^v?(\d+)\.(\d+)\.(\d+)$/u.exec(version) : null;
+  return match ? match.slice(1, 4).map(Number) : null;
+}
+
+// True only for a release on the supported major at or above the patched minimum.
+export function isSupportedNodeVersion(version) {
+  const parsed = parseReleaseVersion(version);
+  const minimum = parseReleaseVersion(MINIMUM_NODE_VERSION);
+  if (!parsed || parsed[0] !== SUPPORTED_NODE_MAJOR) return false;
+  for (let index = 1; index < 3; index += 1) {
+    if (parsed[index] !== minimum[index]) return parsed[index] > minimum[index];
+  }
+  return true;
 }
 
 async function isWsl(read = readFile) {
@@ -51,15 +74,16 @@ export async function inspectSupport({ matrix, environment } = {}) {
     && candidate.architecture === detected.architecture
     && candidate.nodeMajor === detected.nodeMajor
     && matchesContainer(candidate)) ?? null;
+  const nodeSupported = isSupportedNodeVersion(detected.nodeVersion);
   const diagnostics = [
     {
       id: 'node.version',
-      status: detected.nodeMajor === 24 ? 'pass' : 'fail',
+      status: nodeSupported ? 'pass' : 'fail',
       actual: `v${detected.nodeVersion}`,
-      expected: '24.x',
-      message: detected.nodeMajor === 24
-        ? '教材の固定Node.jsメジャーバージョンです'
-        : 'Node.js 24で実行してください',
+      expected: SUPPORTED_NODE_RANGE,
+      message: nodeSupported
+        ? '教材が求めるNode.jsのバージョンです'
+        : `Node.js ${MINIMUM_NODE_VERSION}以上の24.xで実行してください`,
     },
     {
       id: 'runtime.platform',
@@ -73,7 +97,7 @@ export async function inspectSupport({ matrix, environment } = {}) {
   ];
 
   let reasonCode = null;
-  if (detected.nodeMajor !== 24) reasonCode = 'PREREQUISITE_NODE_VERSION';
+  if (!nodeSupported) reasonCode = 'PREREQUISITE_NODE_VERSION';
   else if (!platformProfile) reasonCode = 'UNSUPPORTED_SUPPORT_PROFILE';
   else if (platformProfile.os === 'windows') reasonCode = 'UNSUPPORTED_WINDOWS_PROCESS_CONTROL';
   else if (!profile) reasonCode = 'UNSUPPORTED_SUPPORT_PROFILE';

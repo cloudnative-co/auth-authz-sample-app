@@ -6,7 +6,7 @@
 
 ## 前提
 
-- Node.js 24
+- Node.js 24.24.0以上の24.x
 - Docker Desktopまたは互換Docker daemonと`docker compose`
 - Lesson 01と03を読み、認証結果とapp sessionを区別できること
 - 初回setupはKeycloak imageとSP imageを取得・buildするため数分かかること

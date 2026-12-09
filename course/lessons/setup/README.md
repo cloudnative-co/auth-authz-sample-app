@@ -7,7 +7,7 @@
 ## 前提
 
 - Gitでcloneする場合はGitが使える
-- Node.js 24.xが使える
+- Node.js 24.24.0以上の24.xが使える（2026-12-09のセキュリティリリースの修正版）
 - リポジトリのルートへ書き込める
 - 256 MiB以上の空き容量がある
 
@@ -142,8 +142,8 @@ node course.mjs diagnose
 
 | `reasonCode` | 意味 | 次にすること |
 | --- | --- | --- |
-| `PREREQUISITE_NODE_VERSION` | Node.jsのmajor versionが違う | Node.js 24へ切り替え、`doctor`を再実行する |
-| `PREREQUISITE_DEPENDENCIES` | `npm ci`の結果がない、またはlockと違う | Node.js 24で`npm ci`を実行する |
+| `PREREQUISITE_NODE_VERSION` | Node.jsが24.24.0未満、または24.x以外 | Node.js 24.24.0以上の24.xへ切り替え、`doctor`を再実行する |
+| `PREREQUISITE_DEPENDENCIES` | `npm ci`の結果がない、またはlockと違う | Node.js 24.24.0以上の24.xで`npm ci`を実行する |
 | `UNSUPPORTED_WSL_WINDOWS_FILESYSTEM` | WSL2からWindows側filesystemを使用している | WSL2のhome配下へcloneし直す |
 | `STATE_UNOWNED_ROOT` | `.lab`を教材所有と確認できない | 自分のファイルなら教材外へ退避し、診断に従う |
 | `STATE_SOURCE_DRIFT` | setup時と現在のsourceが違う | 元のsourceへ戻すか、必要な成果を退避して`purge`後にsetupする |
