@@ -47,7 +47,7 @@ test('README links the common setup, recovery, and instructor paths', () => {
     'node course.mjs diagnose',
     'node course.mjs purge --yes --json',
   ]) assert.ok(readme.includes(command), command);
-  assert.match(readme, /Node\.js 24\.x/u);
+  assert.match(readme, /Node\.js 24\.24\.0以上の24\.x/u);
   assert.match(readme, /Docker Desktop|Docker Engine/u);
   assert.match(readme, /Playwright/u);
 

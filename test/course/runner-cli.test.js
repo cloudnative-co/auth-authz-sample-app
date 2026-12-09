@@ -297,7 +297,7 @@ test('writeEvidence validates schemas and creates a private canonical evidence f
       ...evidenceContext({ evidenceId: 'evidence-written', inputs }),
       repoRoot: repositoryRoot,
       supportEnvironment: {
-        os: 'macos', architecture: 'arm64', nodeMajor: 24, nodeVersion: '24.16.0',
+        os: 'macos', architecture: 'arm64', nodeMajor: 24, nodeVersion: '24.24.0',
       },
     },
   });
@@ -314,7 +314,7 @@ test('writeEvidence validates schemas and creates a private canonical evidence f
         ...evidenceContext({ evidenceId: 'evidence-written', inputs }),
         repoRoot: repositoryRoot,
         supportEnvironment: {
-          os: 'macos', architecture: 'arm64', nodeMajor: 24, nodeVersion: '24.16.0',
+          os: 'macos', architecture: 'arm64', nodeMajor: 24, nodeVersion: '24.24.0',
         },
       },
     }),
@@ -335,7 +335,7 @@ function fixtureManifest(sourceFiles = ['src/example.js']) {
     courseId: 'fixture',
     implementationStatus: 'candidate',
     runtime: {
-      node: { baselineMajor: 24, versionRange: '>=24 <25' },
+      node: { baselineMajor: 24, versionRange: '>=24.24.0 <25' },
       commands: {
         course,
         lesson: {

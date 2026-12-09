@@ -46,7 +46,7 @@ test('manifest has a Node 24 baseline and recognizes every curriculum lesson', (
   const manifest = readJson('curriculum/manifest.json');
   const contract = readJson('curriculum/course-contract.json');
   assert.equal(manifest.runtime.node.baselineMajor, 24);
-  assert.equal(manifest.runtime.node.versionRange, '>=24 <25');
+  assert.equal(manifest.runtime.node.versionRange, '>=24.24.0 <25');
   assert.equal(manifest.runtime.commands.course.grammar, 'node course.mjs doctor|setup|diagnose|stop|reset|purge');
   assert.equal(
     manifest.runtime.commands.lesson.grammar,

@@ -12,7 +12,7 @@ test('the host install excludes the native Kerberos addon', async () => {
   const manifest = await readJson('package.json');
   const lockfile = await readJson('package-lock.json');
 
-  assert.equal(manifest.engines.node, '>=24 <25');
+  assert.equal(manifest.engines.node, '>=24.24.0 <25');
   assert.equal(manifest.dependencies?.kerberos, undefined);
   assert.equal(lockfile.packages[''].dependencies?.kerberos, undefined);
   assert.equal(lockfile.packages['node_modules/kerberos'], undefined);
@@ -23,7 +23,7 @@ test('the lesson 07 container owns the Kerberos dependency and lockfile', async 
   const lockfile = await readJson('docker/kerberos/app/package-lock.json');
 
   assert.equal(manifest.private, true);
-  assert.equal(manifest.engines.node, '>=24 <25');
+  assert.equal(manifest.engines.node, '>=24.24.0 <25');
   assert.deepEqual(Object.keys(manifest.dependencies), ['kerberos']);
   assert.equal(manifest.dependencies.kerberos, '7.0.0');
   assert.equal(manifest.allowScripts, undefined);

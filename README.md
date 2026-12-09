@@ -52,7 +52,7 @@ CloudNative BLOGsの連載「認証認可入門」で使う、実習・自動採
 
 ## 1. 必要な環境を確認する
 
-共通で必要なものはGit、Node.js 24.x、約1 GiB以上の空き容量です。Lesson 01〜05、10〜12、15にDockerは不要です。Lesson 06〜09はDocker DesktopまたはDocker EngineとCompose v2、初回image build用のnetwork、Docker用に少なくとも8 GiBの空き容量を用意してください。Lesson 09はscripted HTTP User Agentをcontainer内で動かすためGUI browserは不要です。Lesson 10、11、15は手動flowを追う場合だけbrowserを使います。Lesson 13、14はPlaywright用Chromiumが必要です。
+共通で必要なものはGit、Node.js 24.24.0以上の24.x、約1 GiB以上の空き容量です。Lesson 01〜05、10〜12、15にDockerは不要です。Lesson 06〜09はDocker DesktopまたはDocker EngineとCompose v2、初回image build用のnetwork、Docker用に少なくとも8 GiBの空き容量を用意してください。Lesson 09はscripted HTTP User Agentをcontainer内で動かすためGUI browserは不要です。Lesson 10、11、15は手動flowを追う場合だけbrowserを使います。Lesson 13、14はPlaywright用Chromiumが必要です。
 
 対応候補は次の環境です。
 
@@ -85,7 +85,7 @@ npm --version
 期待する結果は、3コマンドがすべてversionを表示し、`node --version`が`v24.`から始まることです。
 
 - Gitが見つからない場合は、OSに対応するGit公式手順（[macOS](https://git-scm.com/install/mac)、[Linux](https://git-scm.com/install/linux)、[Windows](https://git-scm.com/install/windows)）で導入し、terminalを開き直して`git --version`を再実行します。Windows nativeは教材対象外ですが、WSL2でcloneするためにWindows側Gitを使う必要はありません。
-- Node.jsがない、またはmajor versionが違う場合は、[Node.js公式ダウンロードページ](https://nodejs.org/en/download)でv24.x LTSを導入し、terminalを開き直して`node --version`と`npm --version`を再実行します。npmはこのNode.js配布物に含まれるものを使い、別途導入しません。
+- Node.jsがない、またはversionが24.24.0未満・25以上の場合は、[Node.js公式ダウンロードページ](https://nodejs.org/en/download)でv24.x LTS（24.24.0以上。2026-12-09のセキュリティリリースの修正版）を導入し、terminalを開き直して`node --version`と`npm --version`を再実行します。npmはこのNode.js配布物に含まれるものを使い、別途導入しません。
 
 Lesson 06〜09を行うmacOS利用者は、CPUに合う[Docker Desktop for Mac公式手順](https://docs.docker.com/desktop/setup/install/mac-install/)で導入し、Docker Desktopを起動してから次を1つずつ確認します。
 

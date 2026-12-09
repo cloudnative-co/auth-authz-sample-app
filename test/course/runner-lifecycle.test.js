@@ -33,7 +33,7 @@ const candidateEnvironment = {
   os: 'macos',
   architecture: 'arm64',
   nodeMajor: 24,
-  nodeVersion: '24.16.0',
+  nodeVersion: '24.24.0',
 };
 
 after(async () => {

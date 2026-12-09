@@ -313,7 +313,7 @@ async function inspectLocalPrerequisites(foundation) {
     expected: 'package-lock.jsonと一致するnpm ci結果',
     message: installProblems.length === 0
       ? 'direct依存のversionとinstall lockはpackage-lock.jsonに一致しています'
-      : 'Node.js 24でnpm ciを実行してください',
+      : 'Node.js 24.24.0以上の24.xでnpm ciを実行してください',
   });
   if (installProblems.length > 0) reasonCode ??= 'PREREQUISITE_DEPENDENCIES';
 
@@ -365,12 +365,12 @@ async function inspectDoctor(foundation, environment) {
 
 function blockedSupport(support) {
   const recoveryByReason = {
-    PREREQUISITE_NODE_VERSION: 'Node.js 24で node course.mjs doctor を再実行してください',
+    PREREQUISITE_NODE_VERSION: 'Node.js 24.24.0以上の24.xで node course.mjs doctor を再実行してください',
     PREREQUISITE_PACKAGE_LOCK: 'package.jsonとpackage-lock.jsonを同じ教材revisionへ戻してください',
-    PREREQUISITE_DEPENDENCIES: 'Node.js 24で npm ci を実行してください',
+    PREREQUISITE_DEPENDENCIES: 'Node.js 24.24.0以上の24.xで npm ci を実行してください',
     PREREQUISITE_WRITE_PERMISSION: 'repositoryの所有者と書込権限を確認してください',
     PREREQUISITE_DISK_SPACE: '256 MiB以上の空き容量を確保してください',
-    UNSUPPORTED_WINDOWS_PROCESS_CONTROL: 'WSL2のLinux filesystemへcloneし、Node.js 24で再実行してください',
+    UNSUPPORTED_WINDOWS_PROCESS_CONTROL: 'WSL2のLinux filesystemへcloneし、Node.js 24.24.0以上の24.xで再実行してください',
     UNSUPPORTED_WSL_WINDOWS_FILESYSTEM: 'repositoryを/mnt/c等からWSL2のhome配下へcloneし直してください',
     UNSUPPORTED_SUPPORT_PROFILE: 'curriculum/support-matrix.jsonでcandidate環境を確認してください',
   };

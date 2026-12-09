@@ -99,7 +99,7 @@ test('native Kerberos dependency is isolated in the dedicated app image', async 
     'utf8',
   ));
   assert.equal(manifest.private, true);
-  assert.equal(manifest.engines.node, '>=24 <25');
+  assert.equal(manifest.engines.node, '>=24.24.0 <25');
   assert.deepEqual(manifest.dependencies, { kerberos: '7.0.0' });
   assert.equal(lockfile.packages[''].dependencies.kerberos, '7.0.0');
   assert.ok(lockfile.packages['node_modules/kerberos']);
