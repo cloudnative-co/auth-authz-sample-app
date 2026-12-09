@@ -16,7 +16,7 @@ Composeはhost portを公開せず、internal networkの3 serviceだけを持つ
 | `sp` | AuthnRequest、metadata trust、ACS、strict wrapper、local session | Node 24、node-saml 5.1.0 |
 | `user-agent` | redirect、HTML login form、SAML POST form、Cookie | Node fetchによるscripted HTTP agent |
 
-Keycloak imageは`quay.io/keycloak/keycloak:26.7.0@sha256:2eb3cd316835c990e69e26ade292ffa78f6fb0db7d5fc6377463c162e1979ac0`へ固定する。SP/agent baseもNode 24.14.0のmulti-architecture digestへ固定する。containerはprivilegedを使わず、read-only rootとbounded tmpfsを使う。user passwordとcontrol tokenはcourse state内0600 fileからCompose secretとして渡す。
+Keycloak imageは`quay.io/keycloak/keycloak:26.7.0@sha256:2eb3cd316835c990e69e26ade292ffa78f6fb0db7d5fc6377463c162e1979ac0`へ固定する。SP/agent baseもNode 24.24.0のmulti-architecture digestへ固定する。containerはprivilegedを使わず、read-only rootとbounded tmpfsを使う。user passwordとcontrol tokenはcourse state内0600 fileからCompose secretとして渡す。
 
 Keycloakはbuild時にproviderを最適化し、runtimeは`start --optimized`で動かす。ただしrealm import、平文HTTP、ephemeral `dev-file` databaseはtraining deviationである。`start-dev`も本番では使わない。本番はTLS、外部database、鍵rotation、backup、監視、hostname/proxy設定を必要とする。
 
