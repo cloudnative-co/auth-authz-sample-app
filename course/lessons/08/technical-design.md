@@ -73,4 +73,4 @@ shared managed-compose runnerがunique project名、所有label、config digest�
 - unit: submission schema、misconception選択、runtime gate、secret非保存、Compose contract
 - actual Docker: build、verified LDAPS、read-only write拒否、Joiner/Mover/Leaver、stable ID、session失効、`kinit/klist`
 - runner E2E: doctor→setup→demo→observe→check→diagnose→stop→setup→reset→purge
-- 未検証: Microsoft AD DS、FreeIPA、GPO、Windows join、複数DC replication、複数OS、human pilot、長期Debian mirror再現性
+- 未検証: Microsoft AD DS、FreeIPA、GPO、Windows join、複数DC replication、その他のOS、human pilot、長期Debian mirror再現性
