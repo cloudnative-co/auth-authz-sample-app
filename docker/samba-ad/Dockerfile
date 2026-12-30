@@ -8,13 +8,13 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN echo "krb5-config krb5-config/default_realm string AD.EXAMPLE.TEST" | debconf-set-selections \
  && apt-get update \
  && apt-get install -y --no-install-recommends \
-      samba=2:4.17.12+dfsg-0+deb12u4 \
-      samba-common-bin=2:4.17.12+dfsg-0+deb12u4 \
-      samba-dsdb-modules=2:4.17.12+dfsg-0+deb12u4 \
-      samba-vfs-modules=2:4.17.12+dfsg-0+deb12u4 \
-      samba-ad-provision=2:4.17.12+dfsg-0+deb12u4 \
-      ldb-tools=2:2.6.2+samba4.17.12+dfsg-0+deb12u4 \
-      winbind=2:4.17.12+dfsg-0+deb12u4 \
+      samba=2:4.17.12+dfsg-0+deb12u5 \
+      samba-common-bin=2:4.17.12+dfsg-0+deb12u5 \
+      samba-dsdb-modules=2:4.17.12+dfsg-0+deb12u5 \
+      samba-vfs-modules=2:4.17.12+dfsg-0+deb12u5 \
+      samba-ad-provision=2:4.17.12+dfsg-0+deb12u5 \
+      ldb-tools=2:2.6.2+samba4.17.12+dfsg-0+deb12u5 \
+      winbind=2:4.17.12+dfsg-0+deb12u5 \
       ldap-utils=2.5.13+dfsg-5 \
       krb5-user=1.20.1-2+deb12u5 \
       openssl=3.0.20-1~deb12u2 \
