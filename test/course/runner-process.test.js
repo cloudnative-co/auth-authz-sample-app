@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { after, test } from 'node:test';
 import {
   abortableDelay,
+  captureProcessStartFingerprint,
   createCleanupScope,
   detectProcessPlatform,
   ProcessControlError,
@@ -250,6 +251,42 @@ test('caller-supplied shutdown token must be a canonical 256-bit base64url value
     (error) => error instanceof TypeError && /canonical 256-bit/.test(error.message),
   );
   await assert.rejects(readFile(fixture.pidPath, 'utf8'), (error) => error.code === 'ENOENT');
+});
+
+function fakeProcfs({ commandLine, executables }) {
+  const remaining = [...executables];
+  return {
+    async readFile(path) {
+      if (path.endsWith('/boot_id')) return 'boot\n';
+      if (path.endsWith('/stat')) return `42 (node) ${['R', ...Array(18).fill('0'), '777'].join(' ')}\n`;
+      return Buffer.from(commandLine);
+    },
+    async readlink() {
+      const next = remaining.shift();
+      if (next instanceof Error) throw next;
+      return next;
+    },
+  };
+}
+
+test('a Linux process that released its image between reads is gone, not unverifiable', async () => {
+  const options = {
+    instanceId: 'install.run-1',
+    platformSupport: { status: 'supported', profile: 'linux' },
+  };
+  const released = Object.assign(new Error('released'), { code: 'ENOENT' });
+  assert.equal(await captureProcessStartFingerprint(42, {
+    ...options,
+    procfs: fakeProcfs({ commandLine: '', executables: ['/usr/bin/node', released] }),
+  }), null);
+  await assert.rejects(captureProcessStartFingerprint(42, {
+    ...options,
+    procfs: fakeProcfs({ commandLine: '', executables: ['/usr/bin/node', '/usr/bin/node'] }),
+  }), (error) => error.reasonCode === 'FINGERPRINT_UNAVAILABLE');
+  assert.match(await captureProcessStartFingerprint(42, {
+    ...options,
+    procfs: fakeProcfs({ commandLine: 'node\0app.mjs\0', executables: ['/usr/bin/node'] }),
+  }), /^sha256:[a-f0-9]{64}$/);
 });
 
 test('persistent stop fails closed when authenticated health cannot be reached', async () => {
