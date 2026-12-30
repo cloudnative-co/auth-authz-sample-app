@@ -720,7 +720,8 @@ export async function recoverManagedProcess({
       }
       return { status: 'safe-noop', resourceId, reasonCode: 'PROCESS_ACTIVATION_ABORTED' };
     }
-    return stopCurrentManagedGeneration({
+    // Without await, finally would release the operation lock mid-stop.
+    return await stopCurrentManagedGeneration({
       snapshot,
       context,
       resourceId,
@@ -771,7 +772,8 @@ export async function stopManagedProcess({
   });
   try {
     const snapshot = await inspectResource({ context, resourceId, allowOperation: true });
-    return stopCurrentManagedGeneration({
+    // Without await, finally would release the operation lock mid-stop.
+    return await stopCurrentManagedGeneration({
       snapshot,
       context,
       resourceId,
