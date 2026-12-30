@@ -134,7 +134,9 @@ test('managed Compose contract publishes no host ports and owns every lab resour
   const spec = lesson08ManagedComposeSpec({
     repoRoot: '/repo',
     secretDirectory: '/repo/.lab/state/containers/identity-platform-lab',
+    runtimeUid: 1001,
   });
+  assert.equal(spec.composeEnvironment.LESSON08_RUNTIME_UID, '1001');
   assert.deepEqual(spec.expectedServices, ['app', 'client', 'dc']);
   assert.deepEqual(spec.publishedPorts, []);
   assert.deepEqual(spec.expectedNetworks, ['default']);

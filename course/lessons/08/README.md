@@ -81,6 +81,8 @@ node course.mjs lesson 08 setup
 
 admin、service account、Alice、stable ID key、control tokenは実行時に生成した0600 fileからCompose secretへ渡します。実在credentialや固定admin passwordは使いません。
 
+LinuxのDocker Engineは、このfileの所有者とmodeをcontainerへそのまま渡します。`app`は所有者以外に読ませないまま使えるよう、commandを実行した利用者と同じUIDで動きます。rootや`sudo`では実行しません。
+
 ## 3. 実行する
 
 ```bash
@@ -202,12 +204,13 @@ node course.mjs purge --yes
 | `PREREQUISITE_DOCKER_CLI` | Docker CLIを公式手順で導入する |
 | `PREREQUISITE_DOCKER_DAEMON` | Docker Desktopまたはdaemonを起動する |
 | `PREREQUISITE_DOCKER_COMPOSE` | Compose v2を含むDocker環境へ更新する |
+| `PREREQUISITE_NON_ROOT_USER` | rootや`sudo`ではなく、通常の利用者で実行する |
 | `CONTAINER_BUILD_FAILED` | network、disk容量、package repositoryの到達性を確認する |
 | `CONTAINER_UNHEALTHY` | `diagnose`でDC、LDAPS app、clientのどこが未readyか確認する |
 | `CONTAINER_CONFIG_DRIFT` | 同じ教材revisionへ戻す。foreign containerを削除しない |
 | `CHECK_LESSON08_SUBMISSION_INVALID` | templateと許可値を比較し、未知fieldやTODOを直す |
 
-自動E2EはmacOS arm64とDocker Desktopで検証しています。複数OSと複数人のhuman pilotは未完了です。
+自動E2EはmacOS arm64のDocker Desktopと、Linux x64（Ubuntu 24.04）のDocker Engineで検証しています。その他のOSと複数人のhuman pilotは未完了です。
 
 ## 任意の90分発展課題
 

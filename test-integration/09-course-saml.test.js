@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { after, before, test } from 'node:test';
 import { createLesson09ProtocolAdapter } from '../course/lessons/09/protocol-adapter.mjs';
 import { runLesson09Scenario } from '../course/lessons/09/scenario.mjs';
-import { runBoundedCommand } from '../course/runner/managed-compose.mjs';
+import { runBoundedCommand, secretReaderUid } from '../course/runner/managed-compose.mjs';
 
 const RUN_DOCKER = process.env.COURSE_TEST_DOCKER === '1';
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -47,7 +47,11 @@ before(async () => {
   secretDirectory = await mkdtemp(join(tmpdir(), 'auth-authz-l09-it-'));
   await writeFile(join(secretDirectory, 'user-password'), 'course-password-for-saml-lab', { mode: 0o600 });
   await writeFile(join(secretDirectory, 'control-token'), randomBytes(32).toString('base64url'), { mode: 0o600 });
-  environment = dockerEnvironment({ COURSE_INSTALL_ID: installId, LESSON09_SECRET_DIR: secretDirectory });
+  environment = dockerEnvironment({
+    COURSE_INSTALL_ID: installId,
+    LESSON09_RUNTIME_UID: String(secretReaderUid()),
+    LESSON09_SECRET_DIR: secretDirectory,
+  });
   const built = await docker(composeArgs('build', ['keycloak', 'sp', 'user-agent']), {
     timeoutMs: 10 * 60_000,
     maxOutputBytes: 16 * 1024 * 1024,
@@ -115,6 +119,31 @@ test('Lesson 09 Compose is internal, read-only, labeled, and fixed to Keycloak d
   for (const service of Object.values(config.services)) {
     assert.equal(service.labels['io.cloudnative.course.resource-id'], 'saml-lab');
     assert.equal(service.privileged ?? false, false);
+  }
+});
+
+test('Lesson 09 secrets are readable only by the UID that owns them', { skip: !RUN_DOCKER }, async () => {
+  for (const [service, secret] of [
+    ['keycloak', 'lesson09_user_password'],
+    ['sp', 'lesson09_control_token'],
+    ['user-agent', 'lesson09_user_password'],
+    ['user-agent', 'lesson09_control_token'],
+  ]) {
+    const path = `/run/secrets/${secret}`;
+    const reader = await docker(composeArgs('exec', ['--no-TTY', service, 'sh', '-c', `id -u && test -r ${path}`]));
+    assert.equal(reader.code, 0, `${service} cannot read ${secret}`);
+    assert.equal(reader.stdout.trim(), String(secretReaderUid()));
+    // Docker Desktop maps ownership on its file share, so only native Linux
+    // shows the real owner and mode.
+    if (process.platform !== 'linux') continue;
+    const owner = await docker(composeArgs('exec', ['--no-TTY', service, 'stat', '-c', '%u %a', path]));
+    assert.equal(owner.stdout.trim(), `${secretReaderUid()} 600`);
+    for (const uid of ['10009', '65534']) {
+      const other = await docker(composeArgs('exec', [
+        '--no-TTY', '--user', uid, service, 'sh', '-c', `test -e ${path} && ! test -r ${path}`,
+      ]));
+      assert.equal(other.code, 0, `UID ${uid} can read ${secret} in ${service}`);
+    }
   }
 });
 

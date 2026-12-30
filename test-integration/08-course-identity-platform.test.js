@@ -8,7 +8,7 @@ import { after, before, test } from 'node:test';
 
 import { createLesson08ProtocolAdapter } from '../course/lessons/08/protocol-adapter.mjs';
 import { runLesson08Scenario } from '../course/lessons/08/scenario.mjs';
-import { runBoundedCommand } from '../course/runner/managed-compose.mjs';
+import { runBoundedCommand, secretReaderUid } from '../course/runner/managed-compose.mjs';
 
 const RUN_DOCKER = process.env.COURSE_TEST_DOCKER === '1';
 const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -62,6 +62,7 @@ before(async () => {
   )));
   environment = dockerEnvironment({
     COURSE_INSTALL_ID: installId,
+    LESSON08_RUNTIME_UID: String(secretReaderUid()),
     LESSON08_SECRET_DIR: secretDirectory,
   });
 
@@ -151,6 +152,30 @@ test('Lesson 08 Compose is internal, read-only, labeled, and publishes no host p
     'lesson08_samba_tls',
   ]);
   assert.equal(config.services.app.volumes.find(({ target }) => target === '/ca-public').read_only, true);
+});
+
+test('Lesson 08 secrets are readable only by the UID that owns them', { skip: !RUN_DOCKER }, async () => {
+  for (const [service, secret] of [
+    ['app', 'lesson08_service_password'],
+    ['app', 'lesson08_stable_id_key'],
+    ['app', 'lesson08_control_token'],
+  ]) {
+    const path = `/run/secrets/${secret}`;
+    const reader = await docker(composeArgs('exec', ['--no-TTY', service, 'sh', '-c', `id -u && test -r ${path}`]));
+    assert.equal(reader.code, 0, `${service} cannot read ${secret}`);
+    assert.equal(reader.stdout.trim(), String(secretReaderUid()));
+    // Docker Desktop maps ownership on its file share, so only native Linux
+    // shows the real owner and mode.
+    if (process.platform !== 'linux') continue;
+    const owner = await docker(composeArgs('exec', ['--no-TTY', service, 'stat', '-c', '%u %a', path]));
+    assert.equal(owner.stdout.trim(), `${secretReaderUid()} 600`);
+    for (const uid of ['10008', '65534']) {
+      const other = await docker(composeArgs('exec', [
+        '--no-TTY', '--user', uid, service, 'sh', '-c', `test -e ${path} && ! test -r ${path}`,
+      ]));
+      assert.equal(other.code, 0, `UID ${uid} can read ${secret} in ${service}`);
+    }
+  }
 });
 
 test('Lesson 08 logs omit runtime credentials and raw directory identifiers', {

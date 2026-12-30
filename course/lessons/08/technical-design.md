@@ -64,7 +64,7 @@ clientは同じSamba DCへ`kinit alice@AD.EXAMPLE.TEST`し、`klist`でcanonical
 
 ## runnerと安全性
 
-shared managed-compose runnerがunique project名、所有label、config digest、container/network/volume record、source/config drift、crash retry、foreign resource非制御を担う。lesson adapterが実行できるservice名、command、exit code、timeout、output上限をallowlistする。passwordはDocker exec stdin、他secretはCompose secretで渡す。
+shared managed-compose runnerがunique project名、所有label、config digest、container/network/volume record、source/config drift、crash retry、foreign resource非制御を担う。lesson adapterが実行できるservice名、command、exit code、timeout、output上限をallowlistする。passwordはDocker exec stdin、他secretはCompose secretで渡す。file由来のCompose secretはLinuxでhost側の所有者とmodeのままmountされるため、`app`は0600 fileを所有する起動利用者のUIDで動かし、modeは広げない。
 
 `stop`は所有containerを停止して回答を保持し、`reset`は所有container/network/volumeとworkspaceを再生成する。`purge`は所有確認後だけ削除する。
 

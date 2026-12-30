@@ -4,6 +4,7 @@ import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { digestCanonical } from './canonical.mjs';
 import {
   composeArguments,
+  detectContainerEngine,
   environmentObject,
   inspectDockerPrerequisites,
   ManagedComposeError,
@@ -11,6 +12,7 @@ import {
   resolvedConfigDigest,
   runBoundedCommand,
   runDocker,
+  secretReaderUid,
 } from './managed-compose-command.mjs';
 import {
   CONTAINERS_DIRECTORY,
@@ -42,9 +44,11 @@ import {
 } from './state.mjs';
 
 export {
+  detectContainerEngine,
   inspectDockerPrerequisites,
   ManagedComposeError,
   runBoundedCommand,
+  secretReaderUid,
 };
 
 const O_NOFOLLOW = fsConstants.O_NOFOLLOW ?? 0;

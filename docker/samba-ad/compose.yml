@@ -39,6 +39,8 @@ services:
     build:
       context: app
       dockerfile: Dockerfile
+    # 0600のsecret fileを読めるよう、所有者である起動利用者のUIDで動かす
+    user: "${LESSON08_RUNTIME_UID:?LESSON08_RUNTIME_UID is required}:10008"
     hostname: app.ad.example.test
     init: true
     read_only: true

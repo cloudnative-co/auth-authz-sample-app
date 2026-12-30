@@ -1,5 +1,5 @@
 import { createRuntimeLessonRunner, runtimeLessonExecutionPolicy } from '../../runner/runtime-lesson.mjs';
-import { execManagedComposeService } from '../../runner/managed-compose.mjs';
+import { detectContainerEngine, execManagedComposeService } from '../../runner/managed-compose.mjs';
 import { detectSupportEnvironment } from '../../runner/support.mjs';
 import {
   ensureLesson08Container,
@@ -36,6 +36,7 @@ function recovery(reasonCode) {
   const commands = {
     PREREQUISITE_DOCKER_CLI: 'Docker Desktopを導入し、docker --versionを確認してください',
     PREREQUISITE_DOCKER_DAEMON: 'Docker DesktopまたはDocker daemonを起動してください',
+    PREREQUISITE_NON_ROOT_USER: 'rootやsudoではなく、通常の利用者でcommandを実行してください',
     PREREQUISITE_DOCKER_COMPOSE: 'docker composeが利用できるDocker環境へ更新してください',
     CONTAINER_CONFIG_DRIFT: '同じ教材revisionへ戻してからLesson 08 diagnoseを再実行してください',
   };
@@ -191,13 +192,11 @@ async function runScenario({ foundation, stateRoot, signal } = {}) {
   return runLesson08Scenario({ adapter, password, signal });
 }
 
-async function supportEnvironment(environment) {
+async function supportEnvironment(environment, { repoRoot, signal } = {}) {
   const detected = environment ?? await detectSupportEnvironment();
   return {
     ...detected,
-    containerEngine: detected.os === 'wsl2-linux-filesystem'
-      ? 'docker-desktop-wsl-integration'
-      : 'docker-desktop',
+    containerEngine: await detectContainerEngine({ os: detected.os, repoRoot, signal }),
   };
 }
 

@@ -3,13 +3,15 @@ services:
     build:
       context: ../..
       dockerfile: docker/saml/keycloak/Dockerfile
+    # 0600のsecret fileを読めるよう、所有者である起動利用者のUIDで動かす
+    user: "${LESSON09_RUNTIME_UID:?LESSON09_RUNTIME_UID is required}:0"
     hostname: keycloak
     init: true
     read_only: true
     entrypoint: ["/bin/bash", "/opt/course/entrypoint.sh"]
     tmpfs:
       - /tmp:mode=1777,size=64m
-      - /opt/keycloak/data:mode=0700,size=256m,uid=1000,gid=0
+      - "/opt/keycloak/data:mode=0700,size=256m,uid=${LESSON09_RUNTIME_UID},gid=0"
     labels: &course-labels
       io.cloudnative.course.id: auth-authz
       io.cloudnative.course.install-id: "${COURSE_INSTALL_ID:?COURSE_INSTALL_ID is required}"
@@ -30,11 +32,12 @@ services:
     build:
       context: ../..
       dockerfile: docker/saml/sp/Dockerfile
+    user: "${LESSON09_RUNTIME_UID:?LESSON09_RUNTIME_UID is required}:10009"
     hostname: sp
     init: true
     read_only: true
     tmpfs:
-      - /tmp:mode=0700,size=32m,uid=10009,gid=10009
+      - "/tmp:mode=0700,size=32m,uid=${LESSON09_RUNTIME_UID},gid=10009"
     labels: *course-labels
     secrets:
       - lesson09_control_token
@@ -52,6 +55,7 @@ services:
     build:
       context: ../..
       dockerfile: docker/saml/user-agent/Dockerfile
+    user: "${LESSON09_RUNTIME_UID:?LESSON09_RUNTIME_UID is required}:10010"
     hostname: user-agent
     init: true
     read_only: true

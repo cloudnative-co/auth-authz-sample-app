@@ -10,6 +10,20 @@ export class ManagedComposeError extends Error {
   }
 }
 
+// Compose mounts file secrets with the host owner and mode, so on native Linux a
+// 0600 secret is readable only by the UID that created it. Services that read
+// those secrets run as that UID instead of widening the file mode.
+export function secretReaderUid({ getuid = process.getuid } = {}) {
+  const uid = typeof getuid === 'function' ? getuid.call(process) : null;
+  if (!Number.isSafeInteger(uid) || uid < 1) {
+    throw new ManagedComposeError(
+      'PREREQUISITE_NON_ROOT_USER',
+      'course containers must be started by a non-root POSIX user',
+    );
+  }
+  return uid;
+}
+
 export function positiveInteger(value, name) {
   if (!Number.isSafeInteger(value) || value < 1) throw new TypeError(`${name} must be a positive integer`);
   return value;
@@ -201,6 +215,15 @@ export function composeArguments(record, command, extra = []) {
     'compose', '--project-name', record.composeProject, '--file', record.composeFile,
     command, ...extra,
   ];
+}
+
+export async function detectContainerEngine({ os, repoRoot, signal, dependencies } = {}) {
+  if (os === 'wsl2-linux-filesystem') return 'docker-desktop-wsl-integration';
+  if (os !== 'linux') return 'docker-desktop';
+  const operatingSystem = (await runDocker(['info', '--format', '{{.OperatingSystem}}'], {
+    repoRoot, signal, timeoutMs: 5_000, reasonCode: 'PREREQUISITE_DOCKER_DAEMON', dependencies,
+  })).trim();
+  return operatingSystem === 'Docker Desktop' ? 'docker-desktop' : 'docker-engine';
 }
 
 export async function resolvedConfigDigest(record, { repoRoot, signal, dependencies }) {

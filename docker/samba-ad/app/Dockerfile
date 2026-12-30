@@ -7,6 +7,8 @@ RUN npm ci --omit=dev \
  && useradd --uid 10008 --gid 10008 --no-create-home --shell /usr/sbin/nologin lesson08
 
 COPY server.mjs client.mjs directory-login-flow.mjs ./
+# 実行UIDは起動利用者に合わせるため、checkout時のumaskに関係なく読めるようにする
+RUN chmod a+r ./*.mjs
 
 USER 10008:10008
 ENV PORT=3008

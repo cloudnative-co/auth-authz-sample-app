@@ -5,9 +5,11 @@ import { test } from 'node:test';
 
 import {
   deriveComposeProjectName,
+  detectContainerEngine,
   inspectDockerPrerequisites,
   ManagedComposeError,
   runBoundedCommand,
+  secretReaderUid,
 } from '../../course/runner/managed-compose.mjs';
 
 function fakeChild({ stdin = null } = {}) {
@@ -150,4 +152,31 @@ test('Compose project identity is deterministic and isolated by resource', () =>
   assert.notEqual(ldap, kerberos);
   assert.equal(ldap, deriveComposeProjectName({ ...base, resourceId: 'ldap-directory' }));
   assert.match(ldap, /^[a-z0-9-]+$/u);
+});
+
+test('secret-reading services use the invoking UID and never fall back to root', () => {
+  assert.equal(secretReaderUid({ getuid: () => 1001 }), 1001);
+  for (const getuid of [() => 0, () => -1, null]) {
+    assert.throws(() => secretReaderUid({ getuid }), (error) => (
+      error instanceof ManagedComposeError && error.reasonCode === 'PREREQUISITE_NON_ROOT_USER'
+    ));
+  }
+});
+
+test('Linux container engine is taken from the daemon instead of assumed', async () => {
+  const detect = (os, operatingSystem) => detectContainerEngine({
+    os,
+    repoRoot: '/tmp',
+    dependencies: {
+      runCommand: async (executable, args) => {
+        assert.equal(executable, 'docker');
+        assert.deepEqual(args, ['info', '--format', '{{.OperatingSystem}}']);
+        return { code: 0, signal: null, stdout: `${operatingSystem}\n`, stderr: '' };
+      },
+    },
+  });
+  assert.equal(await detect('linux', 'Ubuntu 24.04.4 LTS'), 'docker-engine');
+  assert.equal(await detect('linux', 'Docker Desktop'), 'docker-desktop');
+  assert.equal(await detect('macos', 'unused'), 'docker-desktop');
+  assert.equal(await detect('wsl2-linux-filesystem', 'unused'), 'docker-desktop-wsl-integration');
 });
