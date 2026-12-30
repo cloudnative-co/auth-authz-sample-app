@@ -35,6 +35,7 @@ function recovery(reasonCode) {
   const commands = {
     PREREQUISITE_DOCKER_CLI: 'Docker Desktopを導入し、docker --versionを確認してください',
     PREREQUISITE_DOCKER_DAEMON: 'Docker DesktopまたはDocker daemonを起動してください',
+    PREREQUISITE_NON_ROOT_USER: 'rootやsudoではなく、通常の利用者でcommandを実行してください',
     PREREQUISITE_DOCKER_COMPOSE: 'docker composeが利用できるDocker環境へ更新してください',
     CONTAINER_CONFIG_DRIFT: '同じ教材revisionへ戻してからLesson 09 diagnoseを再実行してください',
     CONTAINER_SPEC_DRIFT: '同じ教材revisionへ戻すか、回答を退避してLesson 09をpurgeしてください',

@@ -213,20 +213,26 @@ async function darwinProcessMaterial(pid) {
   return { profile: 'macos', startedAt: startedBefore, executable, arguments: command };
 }
 
-async function linuxProcessMaterial(pid, profile) {
+async function linuxProcessMaterial(pid, profile, procfs) {
   try {
     const [stat, bootId, executable, commandLine] = await Promise.all([
-      readFile(`/proc/${pid}/stat`, 'utf8'),
-      readFile('/proc/sys/kernel/random/boot_id', 'utf8'),
-      readlink(`/proc/${pid}/exe`),
-      readFile(`/proc/${pid}/cmdline`),
+      procfs.readFile(`/proc/${pid}/stat`, 'utf8'),
+      procfs.readFile('/proc/sys/kernel/random/boot_id', 'utf8'),
+      procfs.readlink(`/proc/${pid}/exe`),
+      procfs.readFile(`/proc/${pid}/cmdline`),
     ]);
     const close = stat.lastIndexOf(')');
     const fields = close === -1 ? [] : stat.slice(close + 2).trim().split(/\s+/);
     const startedAt = fields[19];
     if (!startedAt) throw new Error('missing Linux starttime field');
     const argv = commandLine.toString('utf8').split('\0').filter(Boolean);
-    if (argv.length === 0) throw new Error('empty Linux command line');
+    if (argv.length === 0) {
+      // The kernel drops exe and cmdline together when a process exits, but the
+      // reads above are not atomic. If exe is gone as well, this rejects with
+      // ENOENT and the process is reported as gone; otherwise stay fail-closed.
+      await procfs.readlink(`/proc/${pid}/exe`);
+      throw new Error('empty Linux command line');
+    }
     return {
       profile,
       startedAt: `${bootId.trim()}:${startedAt}`,
@@ -242,6 +248,7 @@ async function linuxProcessMaterial(pid, profile) {
 export async function captureProcessStartFingerprint(pid, {
   instanceId,
   platformSupport = detectProcessPlatform(),
+  procfs = { readFile, readlink },
 } = {}) {
   assertPositiveInteger(pid, 'pid');
   splitInstanceId(instanceId);
@@ -250,7 +257,7 @@ export async function captureProcessStartFingerprint(pid, {
   }
   const material = platformSupport.profile === 'macos'
     ? await darwinProcessMaterial(pid)
-    : await linuxProcessMaterial(pid, platformSupport.profile);
+    : await linuxProcessMaterial(pid, platformSupport.profile, procfs);
   if (material === null) return null;
   const serialized = JSON.stringify({ ...material, instanceId });
   return `sha256:${createHash('sha256').update(serialized).digest('hex')}`;
@@ -663,12 +670,16 @@ async function requestAuthenticatedShutdown({ record, shutdownToken, shutdownPat
   }
 }
 
+// startupGraceMs covers a process whose activation is committed but which may
+// not be listening yet. Only "not answering" is waited for; a wrong identity or
+// a changed fingerprint still fails immediately.
 export async function stopOwnedProcess({
   record,
   shutdownToken,
   healthPath = '/__course/health',
   shutdownPath = '/__course/shutdown',
   timeoutMs = 3_000,
+  startupGraceMs = 0,
   signal,
   platformSupport = detectProcessPlatform(),
 } = {}) {
@@ -676,23 +687,31 @@ export async function stopOwnedProcess({
   assertRecord(record);
   assertAbortSignal(signal);
   assertPositiveInteger(timeoutMs, 'timeoutMs');
+  if (startupGraceMs !== 0) assertPositiveInteger(startupGraceMs, 'startupGraceMs');
 
-  const beforeHealth = await fingerprintMatch(record, platformSupport);
-  if (beforeHealth.status === 'gone') return { status: 'safe-noop', reasonCode: 'PROCESS_NOT_RUNNING' };
-  if (beforeHealth.status !== 'match') {
-    return {
-      status: 'blocked',
-      reasonCode: beforeHealth.status === 'mismatch'
-        ? 'PROCESS_FINGERPRINT_MISMATCH'
-        : 'PROCESS_FINGERPRINT_UNVERIFIABLE',
-    };
-  }
-
-  try {
-    await verifyHealthIdentity({ record, healthPath, timeoutMs: Math.min(500, timeoutMs), signal });
-  } catch (error) {
-    if (error.reasonCode === 'OPERATION_ABORTED') throw error;
-    return { status: 'blocked', reasonCode: error.reasonCode ?? 'HEALTH_UNVERIFIED' };
+  const startupDeadline = performance.now() + startupGraceMs;
+  while (true) {
+    const beforeHealth = await fingerprintMatch(record, platformSupport);
+    if (beforeHealth.status === 'gone') return { status: 'safe-noop', reasonCode: 'PROCESS_NOT_RUNNING' };
+    if (beforeHealth.status !== 'match') {
+      return {
+        status: 'blocked',
+        reasonCode: beforeHealth.status === 'mismatch'
+          ? 'PROCESS_FINGERPRINT_MISMATCH'
+          : 'PROCESS_FINGERPRINT_UNVERIFIABLE',
+      };
+    }
+    try {
+      await verifyHealthIdentity({ record, healthPath, timeoutMs: Math.min(500, timeoutMs), signal });
+      break;
+    } catch (error) {
+      if (error.reasonCode === 'OPERATION_ABORTED') throw error;
+      const notAnswering = ['HEALTH_UNREACHABLE', 'HEALTH_TIMEOUT'].includes(error.reasonCode);
+      if (!notAnswering || performance.now() >= startupDeadline) {
+        return { status: 'blocked', reasonCode: error.reasonCode ?? 'HEALTH_UNVERIFIED' };
+      }
+    }
+    await abortableDelay(25, { signal });
   }
 
   const beforeShutdown = await fingerprintMatch(record, platformSupport);

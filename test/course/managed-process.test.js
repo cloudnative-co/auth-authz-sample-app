@@ -23,6 +23,7 @@ import {
   startManagedNode,
   stopManagedProcess,
 } from '../../course/runner/managed-process.mjs';
+import { stopOwnedProcess } from '../../course/runner/process.mjs';
 import {
   ensureStateDirectory,
   writeJsonAtomically,
@@ -287,6 +288,34 @@ test('a hard crash after pointer commit remains fully recoverable', async () => 
   assert.equal(stopped.control.shutdownToken, null);
 });
 
+test('recovery waits for an activated target that has not started listening yet', async () => {
+  const fixture = await fixtureRepository();
+  const session = await spawnManagedWorker({
+    fixture,
+    options: await startOptions(fixture, 'slow-listen', { healthMode: 'slow-listen' }),
+    pauseAfterPointer: true,
+  });
+  await waitForCondition(
+    () => stat(session.readyPath).then(() => true, () => false),
+    'slow target activation',
+  );
+  const pair = await readCurrentPair(fixture);
+  liveProcesses.set(pair.record.pid, pair.record);
+  await killWorker(session.worker);
+  const recovered = await recoverManagedProcess({
+    stateRoot: fixture.context.stateRoot,
+    repoRoot: fixture.repoRoot,
+    resourceId: RESOURCE_ID,
+    allowedResourceIds: ALLOWLIST,
+  });
+  assert.equal(recovered.status, 'stopped', JSON.stringify(recovered));
+  await waitUntilGone(pair.record.pid);
+  liveProcesses.delete(pair.record.pid);
+  const events = await readFile(fixture.eventPath, 'utf8');
+  assert.equal((events.match(/authenticated-shutdown:/g) ?? []).length, 1);
+  assert.doesNotMatch(events, /sigterm:/);
+});
+
 test('bootstrap exits even when a partially initialized target leaves active handles before throwing', async () => {
   const fixture = await fixtureRepository();
   const scriptPath = resolve(fixture.repoRoot, 'partial-target.mjs');
@@ -358,6 +387,44 @@ test('concurrent recovery serializes a durable activation and never double-stops
   liveProcesses.delete(pair.record.pid);
   const events = await readFile(fixture.eventPath, 'utf8');
   assert.equal((events.match(/authenticated-shutdown:/g) ?? []).length, 1);
+});
+
+test('stop and recovery hold the operation lock until the process is stopped and recorded', async () => {
+  for (const operate of [stopManagedProcess, recoverManagedProcess]) {
+    const fixture = await fixtureRepository();
+    const target = {
+      stateRoot: fixture.context.stateRoot,
+      repoRoot: fixture.repoRoot,
+      resourceId: RESOURCE_ID,
+      allowedResourceIds: ALLOWLIST,
+    };
+    const started = await startManagedNode({
+      ...target,
+      startOptions: await startOptions(fixture, `lock-${operate.name}`),
+    });
+    liveProcesses.set(started.record.pid, started.record);
+    const contenders = [];
+    const result = await operate({
+      ...target,
+      dependencies: {
+        async stopOwnedProcess(options) {
+          for (const contend of [stopManagedProcess, recoverManagedProcess]) {
+            contenders.push(await contend(target).catch((error) => error));
+          }
+          return stopOwnedProcess(options);
+        },
+      },
+    });
+    assert.equal(result.status, 'stopped');
+    assert.deepEqual(
+      contenders.map(({ status, reasonCode }) => status ?? reasonCode),
+      ['PROCESS_OPERATION_LOCKED', 'PROCESS_OPERATION_LOCKED'],
+    );
+    await waitUntilGone(started.record.pid);
+    liveProcesses.delete(started.record.pid);
+    const events = await readFile(fixture.eventPath, 'utf8');
+    assert.equal((events.match(/authenticated-shutdown:/g) ?? []).length, 1);
+  }
 });
 
 test('recovery preserves the token when a durably recorded target cannot prove health', async () => {

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { createSocket } from 'node:dgram';
 import { constants as fsConstants } from 'node:fs';
 import { link, lstat, open, readdir, unlink } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { resolve } from 'node:path';
 import { canonicalJson } from './canonical.mjs';
 import {
@@ -398,18 +398,21 @@ async function clearStaleManagedProcessOperation({
   }
 }
 
+// A UDP bind decides the owner in one kernel operation. A TCP lease needs bind
+// and listen, and on Linux two simultaneous listens can both fail with
+// EADDRINUSE, leaving no owner. The socket is never read from.
 async function acquireRecoveryLease(context, resourceId) {
   const material = `${context.marker.repositoryRealpath}\0${context.marker.installId}\0${resourceId}`;
   const digest = createHash('sha256').update(material).digest();
   const port = 20_000 + (digest.readUInt16BE(0) % 10_000);
-  const server = createServer();
+  const socket = createSocket('udp4');
   try {
     await new Promise((resolvePromise, rejectPromise) => {
-      server.once('error', rejectPromise);
-      server.listen({ host: '127.0.0.1', port, exclusive: true }, resolvePromise);
+      socket.once('error', rejectPromise);
+      socket.bind({ address: '127.0.0.1', port, exclusive: true }, resolvePromise);
     });
   } catch (error) {
-    server.close();
+    socket.close();
     throw new ManagedProcessOperationError(
       error.code === 'EADDRINUSE' ? 'PROCESS_RECOVERY_LEASE_BUSY' : 'PROCESS_RECOVERY_LEASE_UNAVAILABLE',
       'managed process recovery lease could not be acquired',
@@ -418,8 +421,8 @@ async function acquireRecoveryLease(context, resourceId) {
   }
   return {
     async release() {
-      await new Promise((resolvePromise, rejectPromise) => {
-        server.close((error) => error ? rejectPromise(error) : resolvePromise());
+      await new Promise((resolvePromise) => {
+        socket.close(resolvePromise);
       });
     },
   };

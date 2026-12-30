@@ -51,7 +51,7 @@ node course.mjs lesson 09 setup --timeout 900
 
 `[PASS]`または`safe-noop`を確認してから`demo`へ進みます。失敗時は`reasonCode`と`recovery`を解消し、同じ`setup`を再実行します。
 
-`setup`はKeycloak、SP、scripted HTTP User Agentの3 serviceを教材所有label付きで起動します。host portは使いません。dummy credentialは`learner@example.test` / `course-password-for-saml-lab`ですが、runnerがCompose secretとして渡すため入力は不要です。
+`setup`はKeycloak、SP、scripted HTTP User Agentの3 serviceを教材所有label付きで起動します。host portは使いません。dummy credentialは`learner@example.test` / `course-password-for-saml-lab`ですが、runnerがCompose secretとして渡すため入力は不要です。secretは0600 fileのまま渡し、3 serviceはcommandを実行した利用者と同じUIDで読みます。rootや`sudo`で実行すると`PREREQUISITE_NON_ROOT_USER`で停止します。
 
 ## 3. fresh scenarioを実行する
 

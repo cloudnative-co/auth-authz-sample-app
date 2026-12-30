@@ -11,7 +11,9 @@ test('Lesson 09 Compose contract owns three private services and no host port', 
   const spec = lesson09ManagedComposeSpec({
     repoRoot: '/repo',
     secretDirectory: '/repo/.lab/containers/saml-lab',
+    runtimeUid: 1001,
   });
+  assert.equal(spec.composeEnvironment.LESSON09_RUNTIME_UID, '1001');
   assert.equal(spec.resourceId, 'saml-lab');
   assert.deepEqual(spec.expectedServices, ['keycloak', 'sp', 'user-agent']);
   assert.deepEqual(spec.expectedNetworks, ['default']);

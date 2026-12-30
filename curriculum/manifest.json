@@ -917,7 +917,7 @@
     {
       "id": "07",
       "status": "experimental",
-      "statusNote": "macOS arm64 Docker Desktopの隔離networkで実MIT Kerberos V5、kinit・klist・kvno、GSSAPI HTTP Negotiate、所有container lifecycleを自動E2E済み。macOS arm64以外の実機検証とhuman pilotは未完了",
+      "statusNote": "macOS arm64 Docker Desktopの隔離networkで実MIT Kerberos V5、kinit・klist・kvno、GSSAPI HTTP Negotiate、所有container lifecycleを自動E2E済み。Linux x64 Docker Engineは同じE2EをCIで実行。その他の環境の実機検証とhuman pilotは未完了",
       "requiredNodeMajor": 24,
       "portIds": [],
       "resourceIds": [
@@ -981,7 +981,7 @@
     {
       "id": "08",
       "status": "experimental",
-      "statusNote": "macOS arm64 Docker Desktopで実Samba AD互換DC、verified LDAPS、read-only service account、objectGUID由来opaque ID、Joiner/Mover/Leaver、session再検証、同一DCのkinit/klistを自動実測済み。Microsoft AD DS、FreeIPA、GPO、Windows join、複数OS、human pilotは未検証",
+      "statusNote": "macOS arm64 Docker Desktopで実Samba AD互換DC、verified LDAPS、read-only service account、objectGUID由来opaque ID、Joiner/Mover/Leaver、session再検証、同一DCのkinit/klistを自動実測済み。Linux x64 Docker Engineは同じE2EをCIで実行。Microsoft AD DS、FreeIPA、GPO、Windows join、その他のOS、human pilotは未検証",
       "requiredNodeMajor": 24,
       "portIds": [],
       "resourceIds": [

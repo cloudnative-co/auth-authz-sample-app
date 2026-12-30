@@ -535,6 +535,7 @@ async function stopCurrentManagedGeneration({
   healthPath,
   shutdownPath,
   timeoutMs,
+  startupGraceMs = 0,
   signal,
   platformSupport,
   now,
@@ -589,6 +590,7 @@ async function stopCurrentManagedGeneration({
     healthPath,
     shutdownPath,
     timeoutMs,
+    startupGraceMs,
     signal,
     platformSupport,
   });
@@ -718,13 +720,16 @@ export async function recoverManagedProcess({
       }
       return { status: 'safe-noop', resourceId, reasonCode: 'PROCESS_ACTIVATION_ABORTED' };
     }
-    return stopCurrentManagedGeneration({
+    // Without await, finally would release the operation lock mid-stop.
+    return await stopCurrentManagedGeneration({
       snapshot,
       context,
       resourceId,
       healthPath,
       shutdownPath,
       timeoutMs,
+      // A crashed start leaves an activated child that may still be booting.
+      startupGraceMs: timeoutMs,
       signal,
       platformSupport: support,
       now,
@@ -767,7 +772,8 @@ export async function stopManagedProcess({
   });
   try {
     const snapshot = await inspectResource({ context, resourceId, allowOperation: true });
-    return stopCurrentManagedGeneration({
+    // Without await, finally would release the operation lock mid-stop.
+    return await stopCurrentManagedGeneration({
       snapshot,
       context,
       resourceId,

@@ -356,7 +356,7 @@ export function createRuntimeLessonRunner(adapterInput) {
     }
     const context = await loadProjectAppLessonState({ foundation, stateRoot });
     const supportEnvironment = adapter.supportEnvironment
-      ? await adapter.supportEnvironment(environment)
+      ? await adapter.supportEnvironment(environment, { repoRoot: foundation.repositoryRealpath, signal })
       : environment;
     const support = await inspectSupport({ matrix: foundation.supportMatrix, environment: supportEnvironment });
     return resultDraft({

@@ -1,5 +1,5 @@
 import { createRuntimeLessonRunner, runtimeLessonExecutionPolicy } from '../../runner/runtime-lesson.mjs';
-import { execManagedComposeService } from '../../runner/managed-compose.mjs';
+import { detectContainerEngine, execManagedComposeService } from '../../runner/managed-compose.mjs';
 import { detectSupportEnvironment } from '../../runner/support.mjs';
 import {
   ensureLesson07Container,
@@ -181,13 +181,11 @@ async function runScenario({ foundation, stateRoot, signal } = {}) {
   return runLesson07Scenario({ adapter, password, signal });
 }
 
-async function supportEnvironment(environment) {
+async function supportEnvironment(environment, { repoRoot, signal } = {}) {
   const detected = environment ?? await detectSupportEnvironment();
   return {
     ...detected,
-    containerEngine: detected.os === 'wsl2-linux-filesystem'
-      ? 'docker-desktop-wsl-integration'
-      : 'docker-desktop',
+    containerEngine: await detectContainerEngine({ os: detected.os, repoRoot, signal }),
   };
 }
 
