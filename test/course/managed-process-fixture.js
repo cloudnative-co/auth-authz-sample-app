@@ -102,7 +102,10 @@ process.on('SIGTERM', () => {
   appendFileSync(eventFile, 'sigterm:' + process.pid + '\\n');
   process.exit(0);
 });
-server.listen(Number(origin.port), origin.hostname);
+setTimeout(
+  () => server.listen(Number(origin.port), origin.hostname),
+  healthMode === 'slow-listen' ? 700 : 0,
+);
 `;
 
 async function availablePort() {

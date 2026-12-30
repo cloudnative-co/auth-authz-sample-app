@@ -535,6 +535,7 @@ async function stopCurrentManagedGeneration({
   healthPath,
   shutdownPath,
   timeoutMs,
+  startupGraceMs = 0,
   signal,
   platformSupport,
   now,
@@ -589,6 +590,7 @@ async function stopCurrentManagedGeneration({
     healthPath,
     shutdownPath,
     timeoutMs,
+    startupGraceMs,
     signal,
     platformSupport,
   });
@@ -725,6 +727,8 @@ export async function recoverManagedProcess({
       healthPath,
       shutdownPath,
       timeoutMs,
+      // A crashed start leaves an activated child that may still be booting.
+      startupGraceMs: timeoutMs,
       signal,
       platformSupport: support,
       now,
